@@ -59,7 +59,7 @@ make example
 
 ## Tests
 
-**12 deterministic checks**: start position piece counts, 7 legal moves, perft(1)=7, move application, bestMove, toString.
+**19 deterministic checks**: start position piece counts, 7 legal moves, perft(1)=7, move application, bestMove (including a forced win), toString.
 
 ## License
 

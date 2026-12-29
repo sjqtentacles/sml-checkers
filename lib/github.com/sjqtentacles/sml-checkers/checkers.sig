@@ -44,7 +44,8 @@ sig
   val moveTo      : move -> int        (* final destination square 0..31 *)
   val moveCaptures : move -> int list  (* captured squares (may be empty) *)
 
-  (* Search *)
+  (* Search. A side with no legal moves counts as lost, and of the wins found
+     within the depth the quickest is played. *)
   val bestMove    : int -> state -> move option   (* depth -> best move *)
 
   (* Display *)

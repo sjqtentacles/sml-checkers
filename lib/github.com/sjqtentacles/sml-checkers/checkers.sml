@@ -185,23 +185,32 @@ struct
 
   (* GAME interface *)
   local
+    (* above any material balance, below the search's INF *)
+    val winScore = 100000
+
     structure CkG : GAME =
     struct
       type state = { board : piece option array, turn : int }
       type move  = { from : int, captures : int list, dest : int }
+      (* FNV-1a over the side to move and the 32 squares, in Word32 so that it
+         wraps instead of overflowing and fits a 32-bit int. *)
       fun hash (st : state) =
-        let val h = ref (#turn st)
-        in  Array.appi (fn (i, v) =>
-              h := !h * 5 + i +
-                   (case v of
-                      NONE => 0
-                    | SOME {player=p, king=k} => p * 2 + (if k then 1 else 0)))
-            (#board st) ; !h
+        let
+          fun mix (n, h) = Word32.xorb (h, Word32.fromInt n) * 0w16777619
+          fun code NONE = 0
+            | code (SOME {player=p, king=k}) = p * 2 + (if k then 1 else 0)
+        in
+          Word32.toIntX
+            (Array.foldl (fn (v, h) => mix (code v, h))
+               (mix (#turn st, 0w2166136261)) (#board st))
         end
       fun moves st = legalMoves st
       fun apply st mv = makeMove st mv
       fun terminal st = null (legalMoves st)
+      (* Material balance for the side to move, or a loss when it has no move. *)
       fun eval (st : state) =
+        if terminal st then ~winScore
+        else
         let
           val h = ref 0
           val () = Array.app (fn v =>
@@ -217,7 +226,14 @@ struct
   in
     fun bestMove depth (st : state) =
       if terminal st then NONE
-      else S.bestMove depth st
+      else
+        (* Deepen one ply at a time and stop at the first forced win, so that
+           the quickest win is played rather than any winning line. *)
+        let
+          fun go d =
+            let val (score, mv) = S.alphaBeta d (~S.INF) S.INF st
+            in if d >= depth orelse score >= winScore then mv else go (d + 1) end
+        in go 1 end
   end
 
 end

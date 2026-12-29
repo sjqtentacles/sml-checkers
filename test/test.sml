@@ -68,6 +68,26 @@ struct
       val () = section "bestMove"
       val () = check "bestMove SOME at start" (isSome (Checkers.bestMove 3 s0))
 
+      val () = section "bestMove takes a forced win"
+      (* Replay from the start; each number indexes legalMoves. The position
+         has White to move with a win in one: the last Black men are blocked. *)
+      val won = List.foldl
+        (fn (i, s) => Checkers.makeMove s (List.nth (Checkers.legalMoves s, i)))
+        s0 [3,0,0,1,3,5,2,0,0,0,0,6,0,2,0,4,6,6,0,2,8,5,0,0]
+      fun wins m = Checkers.terminal (Checkers.makeMove won m)
+      val () = check "some but not all moves win at once"
+                 (List.exists wins (Checkers.legalMoves won)
+                  andalso not (List.all wins (Checkers.legalMoves won)))
+      val () = List.app (fn d =>
+                 check ("depth " ^ Int.toString d ^ " plays the win in one")
+                   (case Checkers.bestMove d won of
+                      SOME m => wins m
+                    | NONE => false)) [0, 1, 2, 3, 4]
+      val () = check "bestMove NONE once the game is over"
+                 (case Checkers.bestMove 3 won of
+                    SOME m => not (isSome (Checkers.bestMove 3 (Checkers.makeMove won m)))
+                  | NONE => false)
+
       val () = section "toString"
       val str = Checkers.toString s0
       val () = check "toString non-empty" (String.size str > 0)
